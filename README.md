@@ -1,6 +1,6 @@
 # Orbbec Body Tracking Container
 
-This workspace includes a script that creates a Docker container from the
+This workspace build based on [Azure-Kinect-Samples](https://github.com/orbbec/Azure-Kinect-Samples.git) and [OrbbecSDK K4A Wrapper](https://github.com/orbbec/OrbbecSDK-K4A-Wrapper) and includes a script that creates a Docker container from the
 Docker Hub image:
 
 ```text
@@ -14,18 +14,14 @@ nhan456/orbbec-body-tracking:latest
 - Access to the `nhan456/orbbec-body-tracking:latest` Docker Hub image
 - An Orbbec camera connected to the host
 
-## Basic usage
-
-From this workspace:
-
+## Build the container
 ```bash
+git clone git@github.com:norman-nhan/orbbec_body_tracking_ws.git
+cd orbbec_body_tracking_ws
 docker pull nhan456/orbbec-body-tracking:latest
 xhost +local:docker
 ./build_container.sh
 ```
-
-The explicit `docker pull` fetches the newest published image. If the image is
-not already available locally, `docker run` will also pull it automatically.
 
 Without arguments, the container is named:
 
@@ -40,21 +36,7 @@ docker exec -it orbbec-body-tracking-restored \
   bash --rcfile /orbbec_body_tracking_ws/.container_bashrc
 ```
 
-The host workspace is the container's `HOME`. 
-
-Add persistent environment variables to `.container_bashrc` on the host:
-
-```bash
-export MY_VARIABLE=value
-```
-
-Open a new shell to load changes, or reload them in the current shell:
-
-```bash
-source "$HOME/.container_bashrc"
-```
-
-## Set the container name
+## Set the container name (Optional)
 
 The first argument is the new container name:
 
@@ -70,7 +52,7 @@ docker exec -it orbbec-test \
   bash --rcfile /orbbec_body_tracking_ws/.container_bashrc
 ```
 
-## Set the mounted workspace
+## Set the mounted workspace (Optional)
 
 By default, the script mounts the directory containing the script as:
 
@@ -117,15 +99,24 @@ xhost +local:docker
 The script passes the host's existing `DISPLAY` environment variable directly
 to the container. You do not need to set it manually.
 
-## Combined example
 
-```bash
-xhost +local:docker
-ORBBEC_WS="$HOME/orbbec_body_tracking_ws" \
-./build_container.sh orbbec-demo
-
-docker exec -it orbbec-demo \
+## Build the Azure Kinect Samples
+```
+# Enter the container
+docker exec -it orbbec-body-tracking-restored \
   bash --rcfile /orbbec_body_tracking_ws/.container_bashrc
+# Build the examples
+cd ~/Azure-Kinect-Samples
+mkdir build && cd build
+cmake .. -GNinja
+ninja
+```
+
+## Run the body tracking example
+```
+source ~/.container_bashrc
+cd ~/Azure-Kinect-Samples/build/bin
+./simple_3d_viewer
 ```
 
 ## Container management
@@ -158,7 +149,7 @@ docker exec -it orbbec-body-tracking-restored \
 Remove it:
 
 ```bash
-docker rm -f orbbec-body-tracking-restored
+docker rm orbbec-body-tracking-restored
 ```
 
 ## Script inputs
@@ -168,9 +159,3 @@ docker rm -f orbbec-body-tracking-restored
 | First argument | `orbbec-body-tracking-restored` | Docker container name and hostname |
 | `ORBBEC_WS` | Directory containing the script | Host workspace mounted into the container |
 | `IMAGE_NAME` | `nhan456/orbbec-body-tracking:latest` | Docker image used to create the container |
-
-To use another tag without editing the script:
-
-```bash
-IMAGE_NAME=nhan456/orbbec-body-tracking:<tag> ./build_container.sh <container-name>
-```
