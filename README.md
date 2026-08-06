@@ -1,17 +1,17 @@
 # Orbbec Body Tracking Container
 
 This workspace includes a script that creates a Docker container from the
-existing snapshot image:
+Docker Hub image:
 
 ```text
-orbbec-body-tracking:snapshot
+nhan456/orbbec-body-tracking:latest
 ```
 
 ## Requirements
 
 - Docker
 - NVIDIA Container Toolkit
-- The `orbbec-body-tracking:snapshot` image
+- Access to the `nhan456/orbbec-body-tracking:latest` Docker Hub image
 - An Orbbec camera connected to the host
 
 ## Basic usage
@@ -19,9 +19,13 @@ orbbec-body-tracking:snapshot
 From this workspace:
 
 ```bash
+docker pull nhan456/orbbec-body-tracking:latest
 xhost +local:docker
 ./build_container.sh
 ```
+
+The explicit `docker pull` fetches the newest published image. If the image is
+not already available locally, `docker run` will also pull it automatically.
 
 Without arguments, the container is named:
 
@@ -32,7 +36,22 @@ orbbec-body-tracking-restored
 Enter the new container:
 
 ```bash
-docker exec -it orbbec-body-tracking-restored bash
+docker exec -it orbbec-body-tracking-restored \
+  bash --rcfile /orbbec_body_tracking_ws/.container_bashrc
+```
+
+The host workspace is the container's `HOME`. 
+
+Add persistent environment variables to `.container_bashrc` on the host:
+
+```bash
+export MY_VARIABLE=value
+```
+
+Open a new shell to load changes, or reload them in the current shell:
+
+```bash
+source "$HOME/.container_bashrc"
 ```
 
 ## Set the container name
@@ -47,7 +66,8 @@ Example:
 
 ```bash
 ./build_container.sh orbbec-test
-docker exec -it orbbec-test bash
+docker exec -it orbbec-test \
+  bash --rcfile /orbbec_body_tracking_ws/.container_bashrc
 ```
 
 ## Set the mounted workspace
@@ -104,7 +124,8 @@ xhost +local:docker
 ORBBEC_WS="$HOME/orbbec_body_tracking_ws" \
 ./build_container.sh orbbec-demo
 
-docker exec -it orbbec-demo bash
+docker exec -it orbbec-demo \
+  bash --rcfile /orbbec_body_tracking_ws/.container_bashrc
 ```
 
 ## Container management
@@ -130,7 +151,8 @@ docker start orbbec-body-tracking-restored
 Enter a running container:
 
 ```bash
-docker exec -it orbbec-body-tracking-restored bash
+docker exec -it orbbec-body-tracking-restored \
+  bash --rcfile /orbbec_body_tracking_ws/.container_bashrc
 ```
 
 Remove it:
@@ -145,6 +167,10 @@ docker rm -f orbbec-body-tracking-restored
 | --- | --- | --- |
 | First argument | `orbbec-body-tracking-restored` | Docker container name and hostname |
 | `ORBBEC_WS` | Directory containing the script | Host workspace mounted into the container |
+| `IMAGE_NAME` | `nhan456/orbbec-body-tracking:latest` | Docker image used to create the container |
 
-The Docker image name is currently fixed in the script as
-`orbbec-body-tracking:snapshot`.
+To use another tag without editing the script:
+
+```bash
+IMAGE_NAME=nhan456/orbbec-body-tracking:<tag> ./build_container.sh <container-name>
+```

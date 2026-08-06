@@ -31,11 +31,6 @@ copy %PACKAGE_ONNXRUNTIME%\lib\native\amd64\release\onnxruntime_providers_cuda.d
 copy %PACKAGE_ONNXRUNTIME%\lib\native\amd64\release\onnxruntime_providers_shared.dll Assets\Plugins
 copy %PACKAGE_ONNXRUNTIME%\lib\native\amd64\release\onnxruntime_providers_tensorrt.dll Assets\Plugins
 
-copy Libs\depthengine_2_0.dll Assets\Plugins
-copy Libs\k4a.dll Assets\Plugins
-copy Libs\k4arecord.dll Assets\Plugins
-copy Libs\OrbbecSDK.dll Assets\Plugins
-
 copy %PACKAGE_BTSDK%\content\dnn_model_2_0_op11.onnx .\
 copy %PACKAGE_ONNXRUNTIME%\lib\native\amd64\release\directml.dll .\
 copy %PACKAGE_ONNXRUNTIME%\lib\native\amd64\release\onnxruntime.dll .\

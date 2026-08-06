@@ -11,10 +11,6 @@ Each sample includes a README file that explains how to run and use the sample.
 [![Build Status](https://microsoft.visualstudio.com/Analog/_apis/build/status/Analog/AI/depthcamera/microsoft.Azure-Kinect-Samples?branchName=master)]
 (https://microsoft.visualstudio.com/Analog/_build/latest?definitionId=41402&branchName=master)
 
-## How to quickly use Femto Bolt and Femto Mega to run body tracking?
-
-Download the [body tracking programs that are compatible with Bolt and Mega](https://github.com/orbbec/Azure-Kinect-Samples/releases/download/body-tracking-bolt-and-mega-bin/body-tracking-bolt-and-mega-bin.zip), and use Femto Bolt and Femto Mega to run them.
-
 ## Contribute
 
 We welcome your contributions and suggestions! Please open new issues in our [Azure Kinect Sensor SDK repository]

@@ -28,7 +28,7 @@ public class main : MonoBehaviour
         }
     }
 
-    void OnDestroy()
+    void OnApplicationQuit()
     {
         if (m_skeletalTrackingProvider != null)
         {

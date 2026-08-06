@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-IMAGE_NAME="orbbec-body-tracking:snapshot"
+IMAGE_NAME="${IMAGE_NAME:-nhan456/orbbec-body-tracking:latest}"
 CONTAINER_NAME="${1:-orbbec-body-tracking-restored}"
 ORBBEC_WS="${ORBBEC_WS:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)}"
 
@@ -24,7 +24,8 @@ docker run -dit \
     -v "${ORBBEC_WS}:/orbbec_body_tracking_ws" \
     -w /orbbec_body_tracking_ws \
     --entrypoint /bin/bash \
-    "${IMAGE_NAME}"
+    "${IMAGE_NAME}" \
+    --rcfile /orbbec_body_tracking_ws/.container_bashrc
 
 echo "Created ${CONTAINER_NAME} from ${IMAGE_NAME}"
-echo "Enter it with: docker exec -it ${CONTAINER_NAME} bash"
+echo "Enter it with: docker exec -it ${CONTAINER_NAME} bash --rcfile /orbbec_body_tracking_ws/.container_bashrc"
