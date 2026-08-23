@@ -18,11 +18,17 @@ alias la='ls -A --color=auto'
 PS1='\[\e[1;34m\][orbbec]\[\e[0m\] \u@\h:\w\$ '
 
 export HOME=/orbbec_body_tracking_ws
-mkdir -p "${HOME}/.cache"
-
+# Link to the orbbec sdk libs
 export ORBBEC_ROOT="${HOME}/OrbbecSDK_K4A_Wrapper_v2.0.12_linux_202605090945"
 export LD_LIBRARY_PATH="${ORBBEC_ROOT}/lib:/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
-export __NV_PRIME_RENDER_OFFLOAD=1
-export __GLX_VENDOR_LIBRARY_NAME=nvidia
-export NVIDIA_VISIBLE_DEVICES=all
-export NVIDIA_DRIVER_CAPABILITIES=all
+
+# pc specific settings for nvidia gpu offloading (no longer needed)
+# export __NV_PRIME_RENDER_OFFLOAD=1
+# export __GLX_VENDOR_LIBRARY_NAME=nvidia
+# export NVIDIA_VISIBLE_DEVICES=all
+# export NVIDIA_DRIVER_CAPABILITIES=all
+
+# source ros2
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=6 # to be consist with openarm container, so that they can communicate with each other

@@ -3,3 +3,9 @@
 .nv
 .gitconfig
 .cache
+**/build
+
+# ros generated files
+.ros
+install
+log

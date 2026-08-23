@@ -1,161 +1,91 @@
-# Orbbec Body Tracking Container
+# Orbbec Body Tracking on Ubuntu 22.04
 
-This workspace build based on [Azure-Kinect-Samples](https://github.com/orbbec/Azure-Kinect-Samples.git) and [OrbbecSDK K4A Wrapper](https://github.com/orbbec/OrbbecSDK-K4A-Wrapper) and includes a script that creates a Docker container from the
-Docker Hub image:
+This workspace runs the Orbbec K4A wrapper and Azure Kinect Body Tracking SDK
+1.1.2 directly in a ROS 2 Humble container. K4ABT frames are now published on
+`/k4abt/body_frame`; the body-tracking node subscribes to that ROS topic and no
+longer connects to `k4abt_tcp_streamer`.
 
-```text
-nhan456/orbbec-body-tracking:latest
-```
+## 1. Build and create the container
 
-## Requirements
+On the remote Ubuntu host:
 
-- Docker
-- NVIDIA Container Toolkit
-- Access to the `nhan456/orbbec-body-tracking:latest` Docker Hub image
-- An Orbbec camera connected to the host
-
-## Build the container
 ```bash
-git clone git@github.com:norman-nhan/orbbec_body_tracking_ws.git
-cd orbbec_body_tracking_ws
-docker pull nhan456/orbbec-body-tracking:latest
+cd /home/tomtom/orbbec_body_tracking_ws
 xhost +local:docker
 ./build_container.sh
 ```
 
-Without arguments, the container is named:
-
-```text
-orbbec-body-tracking-restored
-```
-
-Enter the new container:
+Enter it:
 
 ```bash
-docker exec -it orbbec-body-tracking-restored \
+docker exec -it orbbec-body-tracking-ros2-humble \
   bash --rcfile /orbbec_body_tracking_ws/.container_bashrc
 ```
 
-## Set the container name (Optional)
+## 2. Build the ROS 2 workspace
 
-The first argument is the new container name:
-
-```bash
-./build_container.sh <container-name>
-```
-
-Example:
+Inside the container:
 
 ```bash
-./build_container.sh orbbec-test
-docker exec -it orbbec-test \
-  bash --rcfile /orbbec_body_tracking_ws/.container_bashrc
+cd /orbbec_body_tracking_ws
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install
+source install/setup.bash
 ```
 
-## Set the mounted workspace (Optional)
+## 3. Start direct body tracking
 
-By default, the script mounts the directory containing the script as:
-
-```text
-/orbbec_body_tracking_ws
-```
-
-Use the `ORBBEC_WS` environment variable to mount another host directory:
+Inside the container:
 
 ```bash
-ORBBEC_WS=/absolute/host/path ./build_container.sh <container-name>
+ros2 launch orbbec_body_tracking_ros2 body_tracking.launch.py
 ```
 
-Example:
+That launch starts:
+
+- `k4abt_ros2_publisher`: owns the Orbbec camera, runs K4ABT, and publishes
+  `/k4abt/body_frame`, the tracking input on `/k4abt/depth_image` (`16UC1`),
+  and the tracking segmentation on `/k4abt/body_index_map` (`mono8`).
+- `orbbec_body_tracking_node`: publishes `/k4abt/skeleton`, `/k4abt/joints`,
+  and `/body_tracking/upper_body_joint_states`.
+
+Check that frames and converted output exist:
 
 ```bash
-ORBBEC_WS="$HOME/orbbec_body_tracking_ws" \
-  ./build_container.sh orbbec-test
+ros2 topic hz /k4abt/body_frame
+ros2 topic hz /k4abt/depth_image
+ros2 topic hz /k4abt/body_index_map
+ros2 topic echo /body_tracking/upper_body_joint_states --once
 ```
 
-Confirm the mount from inside the container:
+Display the tracking result with RViz2's Image display, or run:
 
 ```bash
-docker exec -it orbbec-test bash
-pwd
-ls
+ros2 run rqt_image_view rqt_image_view /k4abt/body_index_map
 ```
 
-The expected working directory is:
+In the body-index map, `255` is background and values `0` through `5`
+identify tracked bodies within that frame.
 
-```text
-/orbbec_body_tracking_ws
-```
+Only one process can own the camera. Stop `simple_3d_viewer` and the legacy
+`k4abt_tcp_streamer` before starting this launch file.
 
-## Allow graphical applications
+> [!NOTE]
+> The launch file deliberately uses `processing_mode:=CPU`. K4ABT 1.1.2's proprietary CUDA kernels do not contain code for the RTX 5080 (SM 120).
+> You can override the parameter, but the known result on this GPU is
+> `cudaErrorNoKernelImageForDevice`. Example:
+> ```
+> Non-zero status code returned while running Mul node. Name:'lambda_1/mul' Status Message: CUDA error cudaErrorNoKernelImageForDevice:no kernel image is available for execution on the device
+> 2026-08-23 12:21:25.170891949 [E:onnxruntime:, sequential_executor.cc:346 Execute] Non-zero status code returned while running Mul node. Name:'lambda_1/mul' Status Message: CUDA error cudaErrorNoKernelImageForDevice:no kernel image is available for execution on the device
+> ```
 
-Before creating the container, allow local Docker containers to use the host
-display:
+To run the two nodes separately:
 
 ```bash
-xhost +local:docker
+ros2 run k4abt_ros2_publisher k4abt_ros2_publisher_node --ros-args \
+  -p processing_mode:=CPU
+ros2 run orbbec_body_tracking_ros2 orbbec_body_tracking_node
 ```
 
-The script passes the host's existing `DISPLAY` environment variable directly
-to the container. You do not need to set it manually.
-
-
-## Build the Azure Kinect Samples
-```
-# Enter the container
-docker exec -it orbbec-body-tracking-restored \
-  bash --rcfile /orbbec_body_tracking_ws/.container_bashrc
-# Build the examples
-cd ~/Azure-Kinect-Samples
-mkdir build && cd build
-cmake .. -GNinja
-ninja
-```
-
-## Run the body tracking example
-```
-source ~/.container_bashrc
-cd ~/Azure-Kinect-Samples/build/bin
-./simple_3d_viewer
-```
-
-## Container management
-
-List the container:
-
-```bash
-docker ps -a --filter name=orbbec
-```
-
-Stop it:
-
-```bash
-docker stop orbbec-body-tracking-restored
-```
-
-Start it again:
-
-```bash
-docker start orbbec-body-tracking-restored
-```
-
-Enter a running container:
-
-```bash
-docker exec -it orbbec-body-tracking-restored \
-  bash --rcfile /orbbec_body_tracking_ws/.container_bashrc
-```
-
-Remove it:
-
-```bash
-docker rm orbbec-body-tracking-restored
-```
-
-## Script inputs
-
-| Input | Default | Purpose |
-| --- | --- | --- |
-| First argument | `orbbec-body-tracking-restored` | Docker container name and hostname |
-| `ORBBEC_WS` | Directory containing the script | Host workspace mounted into the container |
-| `IMAGE_NAME` | `nhan456/orbbec-body-tracking:latest` | Docker image used to create the container |
+The `k4abt_tcp_streamer/` directory is retained only as a legacy reference. It
+is not built or used by the direct ROS 2 launch.
