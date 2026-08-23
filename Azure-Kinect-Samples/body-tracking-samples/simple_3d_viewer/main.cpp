@@ -342,6 +342,7 @@ void PlayFile(InputSettings inputSettings)
     k4a_playback_close(playbackHandle);
 }
 
+// MAIN PART HERE !!!
 void PlayFromDevice(InputSettings inputSettings) 
 {
     k4a_device_t device = nullptr;
